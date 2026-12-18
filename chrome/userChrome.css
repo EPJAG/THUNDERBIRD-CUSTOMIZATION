@@ -1,4 +1,4 @@
-/* userChrome.css - Thunderbird interface tweaks for Alex
+/* userChrome.css - Thunderbird interface tweaks
  * Created 2026-11-02.
  *
  * Requires: toolkit.legacyUserProfileCustomizations.stylesheets = true
@@ -26,8 +26,9 @@
 /* Attachment bar directly under the message headers, Outlook-style, instead
  * of pinned to the bottom of the reading pane. Added 2026-12-18.
  *
- * Alex: "I don't like the attachments shown on the bottom of the email
- * preview. I want to see them above... like it is in Outlook."
+ * The complaint this answers: on a long email the attachment bar is off the
+ * bottom of the preview, so reaching it means scrolling past the whole
+ * message. Outlook puts attachments under the subject line instead.
  *
  * The reading pane is about:message. Its scrolling column is #messagepanebox,
  * whose children are, in source order (mail/base/content/aboutMessage.xhtml):
