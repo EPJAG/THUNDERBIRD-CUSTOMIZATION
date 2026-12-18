@@ -1,0 +1,143 @@
+// user.js (example) - preferences that go with chrome/userChrome.css
+//
+// SANITIZED COPY. The live file this came from also configures one specific
+// mailbox: IMAP and SMTP servers, identity, and the folder mapping onto an
+// Exchange account. All of that is removed here - it is per-person, it belongs
+// in Thunderbird's account wizard rather than in a shared file, and none of it
+// is needed to reproduce the interface changes in this repository.
+//
+// NOT A DROP-IN FILE. Copy the lines you want, do not copy the file over an
+// existing user.js. Note how user.js works before using it: every preference
+// here is re-applied at each launch and overrides whatever you set in the UI,
+// so once a pref lives in this file, this file is where you change it - the
+// Config Editor will appear to forget your edit at the next restart. To stop
+// managing a pref this way, delete its line and then reset it in the Config
+// Editor. Anything you only want to set once belongs in the Config Editor
+// instead.
+//
+// Developed against Thunderbird 162 on Linux.
+
+// --- required by chrome/userChrome.css ---------------------------------
+
+// Without this Thunderbird ignores chrome/userChrome.css completely.
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+
+// Attachment list open by default.
+//
+// Goes with the #messagepanebox ordering rules in chrome/userChrome.css, which
+// move the attachment bar from the bottom of the reading pane to just under
+// the headers. Outlook shows the attachments themselves there, not a collapsed
+// "N attachments" strip you have to click, so the list is expanded to match.
+//
+// Cost of this: on any message with attachments the list pushes the body down
+// a little. Set it to false for the collapsed strip - the position is set by
+// the CSS and does not depend on this pref.
+user_pref("mailnews.attachments.display.start_expanded", true);
+
+// --- window layout ------------------------------------------------------
+
+// Vertical layout: folders | message list | reading pane, three columns.
+//   0 = Classic  1 = Wide  2 = Vertical
+user_pref("mail.pane_config.dynamic", 2);
+
+// Table view rather than Cards, so a Tags column can be shown.  0=Cards 1=Table
+user_pref("mail.threadpane.listview", 1);
+
+// Never jump to another folder when unread runs out, and never ask.
+user_pref("mailnews.nav_crosses_folders", 2);
+
+// --- colour categories --------------------------------------------------
+
+// Outlook-style colour categories are Thunderbird tags, and the two can be
+// matched up by hand. The KEY (mailnews.tags.<key>) is what gets written onto
+// the message: renaming the .tag label is safe, but changing a KEY orphans
+// every message already tagged with it. The ordinal fixes the menu order.
+//
+// The set below is one company's; treat it as a worked example of the shape
+// rather than something to copy as-is.
+user_pref("mailnews.tags.pending.tag", "A *PENDING");
+user_pref("mailnews.tags.pending.color", "#FFF100");
+user_pref("mailnews.tags.pending.ordinal", "01");
+user_pref("mailnews.tags.comm.tag", "COMM");
+user_pref("mailnews.tags.comm.color", "#910A19");
+user_pref("mailnews.tags.comm.ordinal", "02");
+user_pref("mailnews.tags.construction.tag", "CONSTRUCTION");
+user_pref("mailnews.tags.construction.color", "#5FBE7D");
+user_pref("mailnews.tags.construction.ordinal", "03");
+user_pref("mailnews.tags.electrical.tag", "ELECTRICAL");
+user_pref("mailnews.tags.electrical.color", "#A47332");
+user_pref("mailnews.tags.electrical.ordinal", "04");
+user_pref("mailnews.tags.mechanical.tag", "MECHANICAL");
+user_pref("mailnews.tags.mechanical.color", "#A895E2");
+user_pref("mailnews.tags.mechanical.ordinal", "05");
+user_pref("mailnews.tags.plumbing.tag", "PLUMBING");
+user_pref("mailnews.tags.plumbing.color", "#F07D88");
+user_pref("mailnews.tags.plumbing.ordinal", "06");
+user_pref("mailnews.tags.service.tag", "SERVICE");
+user_pref("mailnews.tags.service.color", "#ABABAB");
+user_pref("mailnews.tags.service.ordinal", "07");
+
+// Thunderbird's five stock tags blanked so they do not clutter the list.
+// The keys are left defined rather than deleted, so older tagged mail that
+// still carries them is not orphaned.
+user_pref("mailnews.tags.$label1.tag", "");
+user_pref("mailnews.tags.$label2.tag", "");
+user_pref("mailnews.tags.$label3.tag", "");
+user_pref("mailnews.tags.$label4.tag", "");
+user_pref("mailnews.tags.$label5.tag", "");
+
+// --- fonts --------------------------------------------------------------
+
+// Times New Roman for mail in both directions.
+//
+// Two separate causes needed two separate fixes:
+//
+// 1. MAIL YOU WRITE. The compose editor defaults to Helvetica. The font picker
+//    writes CSS stacks rather than single family names, so keep the stack form.
+user_pref("msgcompose.font_face", "Times New Roman, Times, serif");
+//
+// 2. MAIL YOU READ. A "typewriter" look on some messages means PLAIN TEXT:
+//    Thunderbird renders those in the monospace font unless told otherwise.
+//    That is mail.fixed_width_messages, and it has nothing to do with the
+//    compose font - setting only msgcompose.font_face leaves the problem on
+//    screen. With fixed width off, plain text uses the variable-width font,
+//    which font.default.x-western points at serif.
+user_pref("mail.fixed_width_messages", false);
+user_pref("font.default.x-western", "serif");
+user_pref("font.name.serif.x-western", "Times New Roman");
+//
+// ON LINUX: Times New Roman is a Microsoft font and is usually not installed.
+// fontconfig substitutes Liberation Serif, which is metrically identical and
+// looks the same. The name "Times New Roman" is still what gets written into
+// outgoing mail, so Windows and Mac recipients see the real thing. Installing
+// ttf-mscorefonts-installer removes the substitution but changes nothing
+// visible.
+//
+// NOT SET ON PURPOSE: browser.display.use_document_fonts = 0 would also force
+// incoming HTML mail that specifies its own font (Outlook senders mostly send
+// Calibri) into Times New Roman. It is a blunt instrument - it overrides icon
+// fonts and breaks the layout of newsletters - so it is left alone.
+
+// --- miscellaneous ------------------------------------------------------
+
+// HTML signature from a file, rather than the plain-text htmlSigText, which
+// Thunderbird wraps in <pre> and renders in a monospace font.
+// Replace the path below with one inside your own profile folder.
+user_pref("mail.identity.id1.attach_signature", true);
+user_pref("mail.identity.id1.sig_file", "/path/to/profile/signature/signature.html");
+user_pref("mail.identity.id1.htmlSigFormat", true);
+user_pref("mail.identity.id1.sig_bottom", false);
+
+// Let Thunderbird see add-ons copied into this profile's extensions/ folder.
+// SCOPE_PROFILE = 1. Without this the folder is never scanned at startup, so
+// a dropped-in .xpi is silently ignored. Add-ons found this way still install
+// DISABLED and must be enabled once in the Add-ons Manager - that approval
+// step is deliberately left in place.
+user_pref("extensions.startupScanScopes", 1);
+
+// Show every IMAP folder on an account, not just the subscribed ones. Worth
+// knowing about with Exchange: it files spam into "Junk Email", and if that
+// folder was never subscribed then filtered mail is invisible in Thunderbird.
+// The server number is per-profile - check yours in the Config Editor before
+// copying this line.
+user_pref("mail.server.server1.using_subscription", false);

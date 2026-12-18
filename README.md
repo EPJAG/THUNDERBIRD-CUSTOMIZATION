@@ -67,6 +67,14 @@ Two things worth knowing:
 | `toolkit.legacyUserProfileCustomizations.stylesheets` | `true` | Without this Thunderbird ignores `userChrome.css` entirely. |
 | `mailnews.attachments.display.start_expanded` | `true` | Shows the attachment filenames instead of a collapsed "N attachments" strip. Set it to `false` for the collapsed strip — the position is set by the CSS and does not depend on this. |
 
+`prefs/user.js.example` has both of those with their reasoning, plus the rest
+of the preferences this setup uses — vertical three-column layout, Outlook-style
+colour categories mapped onto Thunderbird tags, Times New Roman for mail in both
+directions, and a few others. It is a reference to copy lines out of, not a file
+to drop into a profile: mail account settings have been stripped from it, and
+anything placed in a real `user.js` is re-applied at every launch and overrides
+what you set in the UI.
+
 ## Caveats
 
 These rules depend on Thunderbird's internal element ids, which do change
