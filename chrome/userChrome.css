@@ -1,0 +1,71 @@
+/* userChrome.css - Thunderbird interface tweaks for Alex
+ * Created 2026-11-02.
+ *
+ * Requires: toolkit.legacyUserProfileCustomizations.stylesheets = true
+ *           (set in ../user.js)
+ * Thunderbird must be restarted for changes in this file to take effect.
+ */
+
+/* Put the message-header action buttons (Reply, Reply All, Forward,
+ * Archive, Junk, Delete, Star) on the LEFT of the header row.
+ *
+ * Thunderbird ships #headerSenderToolbarContainer with the class
+ * "header-row-reverse", which reverses the flex axis and is the only
+ * reason the buttons end up on the far right. Setting the direction
+ * back to "row" swaps them with the From line. */
+#headerSenderToolbarContainer {
+  flex-direction: row !important;
+}
+
+/* Breathing room so the From address isn't jammed against the buttons.
+ * Delete this rule if you'd rather have them closer together. */
+#header-view-toolbox {
+  margin-inline-end: 12px;
+}
+
+/* Attachment bar directly under the message headers, Outlook-style, instead
+ * of pinned to the bottom of the reading pane. Added 2026-12-18.
+ *
+ * Alex: "I don't like the attachments shown on the bottom of the email
+ * preview. I want to see them above... like it is in Outlook."
+ *
+ * The reading pane is about:message. Its scrolling column is #messagepanebox,
+ * whose children are, in source order (mail/base/content/aboutMessage.xhtml):
+ *
+ *   #singleMessage                       From / To / Subject + action buttons
+ *   #mail-notification-top               junk, remote-content, phishing bars
+ *   #calendarInvitationDisplayContainer   invitation view, replaces the body
+ *   #messagepane                         the message body itself
+ *   #attachment-splitter
+ *   #attachmentView                      the attachment bar
+ *   #findToolbar
+ *
+ * NOTE the header's id is #singleMessage, NOT #messageHeader - that one does
+ * not exist here, which is why an earlier attempt at this rule left the
+ * attachments floating above the From line instead of below it.
+ *
+ * Rather than nudging one item, every child is given an explicit order. The
+ * catch-all on the first line means an element not listed below (a calendar
+ * widget, something an add-on injects) lands in the middle, where it sat
+ * before, rather than jumping to the top - which is what an unset `order: 0`
+ * would do to it. The id rules outrank the catch-all on specificity. */
+#messagepanebox > *                              { order: 50 !important; }
+#messagepanebox > #singleMessage                 { order: 10 !important; }
+#messagepanebox > #mail-notification-top         { order: 20 !important; }
+#messagepanebox > #attachmentView                { order: 30 !important; }
+#messagepanebox > #messagepane                   { order: 60 !important; }
+#messagepanebox > #findToolbar                   { order: 70 !important; }
+
+/* The drag handle for resizing the attachment list is hidden rather than
+ * reordered. A XUL splitter resizes its DOM neighbours, and `order` moves
+ * things visually without touching the DOM - so wherever it were placed it
+ * would still be grabbing #messagepane and #attachmentView as "before" and
+ * "after", and dragging it would resize the wrong edge. */
+#attachment-splitter { display: none !important; }
+
+/* The separator belonged on top while the bar sat at the bottom of the pane.
+ * The body is underneath it now, so move the line to the other edge. */
+#attachmentView {
+  border-top: none !important;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent) !important;
+}
