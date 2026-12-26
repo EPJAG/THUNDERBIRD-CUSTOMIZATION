@@ -17,6 +17,20 @@ expanded, so the filenames are visible without a click.
 Junk and Delete move from the far right of the header row over to the left,
 beside the From line.
 
+**Pane dividers you can actually grab.** The line between panes gets a wider
+hit target and a handle that lights up under the pointer. Only the two
+splitter size variables are touched — see the comment in the stylesheet for
+why cancelling Thunderbird's negative margin breaks dragging entirely.
+
+**Green New Message button, blue Inbox.** The compose button turns green so it
+stands out; the Inbox folder row and the permanent Inbox tab are painted solid
+blue with white lettering and an inverted unread badge.
+
+**Toolbar buttons readable over a themed header.** With a lightweight theme
+painting artwork behind the top-right buttons, Thunderbird still draws them in
+near-black and they vanish. These rules put white (or black, in a light theme)
+lettering on a soft contrasting plate.
+
 ## How it works
 
 The reading pane is the `about:message` document. Its scrolling column,

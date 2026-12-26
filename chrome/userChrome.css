@@ -70,3 +70,263 @@
   border-top: none !important;
   border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent) !important;
 }
+
+/* Pane dividers: a wide, obvious grab handle. Rewritten 2026-12-21.
+ *
+ * The complaint this answers: the line dividing the panes could not be
+ * dragged, and there was nothing visible to aim at when hovering over it.
+ *
+ * HOW THUNDERBIRD BUILDS A DIVIDER (pane-splitter.css inside omni.ja):
+ *
+ *   --splitter-content-size: 5px   the strip that catches the mouse
+ *   --splitter-occupy-size:  1px   the space it really takes in the layout
+ *   --splitter-margin-size:  calc(occupy - content)   = -4px
+ *
+ * The strip is deliberately WIDER than the gap it sits in. The surplus is
+ * pulled back over the neighbouring pane by that negative margin, and the
+ * splitter carries z-index:1, so it still paints and hit-tests on top of the
+ * pane it overlaps. That overlap is the shipped design and it works - it is
+ * what makes a 1px-looking line grabbable at all.
+ *
+ * WHAT WENT WRONG EARLIER. An earlier attempt read that overlap as the bug and
+ * cancelled it: it forced --splitter-occupy-size to 5px and pinned inline-size
+ * and both inline margins, so the divider took 5px of real layout. The divider
+ * became visible and 5px wide - and stopped responding to the mouse
+ * altogether. Measured on screen: grabbing it dead centre and dragging 150px
+ * moved it 0px, on both the folder and the reading-pane divider. Cancelling
+ * the negative margin is what broke it, so the margins and inline-size are
+ * left to Thunderbird here and ONLY the two size variables are touched.
+ *
+ * THE FIX, in two parts:
+ *
+ * 1. A FATTER TARGET. --splitter-content-size goes from 5px to 9px, and
+ *    nothing else. --splitter-margin-size is a calc() of the two variables,
+ *    so the overlap grows to -8px by itself and the layout is untouched.
+ *    9px rather than something larger on purpose: the strip overlaps the pane
+ *    to its RIGHT, and the folder divider overlaps the thread list, whose
+ *    left edge carries the thread/unread column. 8px of overlap stays clear
+ *    of it; 12px would start eating clicks on those icons.
+ *
+ * 2. SOMETHING TO SEE. Thunderbird already builds the handle - an ::after
+ *    that fills the strip - but only ever shows it on a COLLAPSED divider.
+ *    The rules below show it on hover and while dragging on every divider,
+ *    so the line lights up as a solid bar under the pointer. That is the
+ *    "tab" to grab.
+ *
+ * All of this is !important because userChrome.css is a USER sheet and
+ * pane-splitter.css is an AUTHOR sheet: without it, Thunderbird wins. */
+hr[is="pane-splitter"] {
+  --splitter-content-size: 9px !important;
+}
+
+/* The handle itself: Thunderbird's accent colour, softened so it reads as a
+ * highlight rather than a painted-on stripe. */
+hr[is="pane-splitter"]::after {
+  background-color: color-mix(in srgb, var(--selected-item-color) 60%, transparent) !important;
+}
+
+/* Reveal it on hover and for as long as the drag lasts. Two rules because the
+ * bar grows along a different axis in each orientation: "horizontal"
+ * resize-direction is the upright bar between columns (the Vertical layout in
+ * use here), anything else is the flat bar used by the Classic layout. */
+hr[is="pane-splitter"][resize-direction="horizontal"]:not([disabled]):is(:hover, .splitter-resizing)::after {
+  transform: scaleX(1) !important;
+}
+
+hr[is="pane-splitter"]:not([resize-direction="horizontal"]):not([disabled]):is(:hover, .splitter-resizing)::after {
+  transform: scaleY(1) !important;
+}
+
+/* Stock only animates the handle on a collapsed divider. Fade it in on all of
+ * them, so it appears under the pointer instead of snapping. */
+@media (prefers-reduced-motion: no-preference) {
+  hr[is="pane-splitter"]::after {
+    transition: transform 120ms ease !important;
+  }
+}
+
+/* Colour the two most-used buttons. Added 2026-12-21.
+ *
+ * The request: the New Message button green, so it is easy to find instead of
+ * blending into the rest of the chrome, and the Inbox button blue.
+ *
+ * Both live in about:3pane, which userChrome.css reaches.
+ *
+ * 1. NEW MESSAGE  ->  #folderPaneWriteMessage, the filled button at the top of
+ *    the folder list. It ships with class "button-primary", and every colour
+ *    that class uses comes from five variables (widgets.css in omni.ja). The
+ *    variables are redefined ON THE BUTTON ITSELF rather than at :root, so
+ *    only this button turns green - every other primary button in Thunderbird
+ *    (account setup, dialogs, preferences) keeps the theme's own colour. */
+#folderPaneWriteMessage {
+  --button-primary-background-color: #2ea043 !important;
+  --button-primary-hover-background-color: #3fb950 !important;
+  --button-primary-active-background-color: #238636 !important;
+  --button-primary-text-color: #ffffff !important;
+  --button-primary-border-color: transparent !important;
+}
+
+/* 2. INBOX  ->  the first row of the folder list, painted as a solid blue
+ *    block with white letters. A first attempt coloured only the text, which
+ *    was not enough: the row itself has to be solid blue.
+ *
+ *    Thunderbird tags that row li[data-folder-type="inbox"]; the row itself is
+ *    .container, holding .icon, .name and the .unread-count badge.
+ *
+ *    The blue is unconditional on purpose. The first attempt stepped aside
+ *    whenever the row was selected, so that Thunderbird's own highlight could
+ *    show through - but this is a profile that sits in the Inbox nearly all
+ *    day, which meant the blue was hidden exactly when it was being looked at.
+ *    It now overrides the selected, focused and hover backgrounds alike.
+ *
+ *    No specificity gymnastics are needed to beat the selection highlight:
+ *    userChrome.css is a USER sheet, and a user !important outranks every
+ *    author !important in the cascade. The only thing specificity decides
+ *    here is which of the rules BELOW wins, which is why the hover rule is
+ *    written as a separate, narrower selector. */
+#folderTree li[data-folder-type="inbox"] > .container {
+  background-color: #1b6ef3 !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+}
+
+#folderTree li[data-folder-type="inbox"] > .container > .name {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+/* White icon, not blue: it now sits ON the blue. --icon-color is what the
+ * stock sheet feeds to the icon's fill and stroke, and !important is needed
+ * because a per-account colour (--account-color) would otherwise win. */
+#folderTree li[data-folder-type="inbox"] > .container > .icon {
+  --icon-color: #ffffff !important;
+}
+
+/* The unread badge inverts - white pill, blue number - so it stays readable
+ * against the blue instead of turning into a grey smudge. */
+#folderTree li[data-folder-type="inbox"] > .container > .unread-count {
+  background-color: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #1b6ef3 !important;
+}
+
+/* A lighter blue on hover, so the row still answers the mouse. Narrower than
+ * the base rule above, so it wins when the pointer is over it. */
+#folderTree li[data-folder-type="inbox"]:hover > .container {
+  background-color: #2f82ff !important;
+}
+
+/* 3. THE INBOX TAB at the very top of the window, blue to match the folder
+ *    row. Added 2026-12-21.
+ *
+ *    The request: the Inbox tab itself should be blue too.
+ *
+ *    This one is NOT in about:3pane - it lives in messenger.xhtml, the main
+ *    window. Structure (shared/tabmail.css in omni.ja):
+ *
+ *      tab.tabmail-tab
+ *        .tab-stack
+ *          .tab-background    <- what actually paints the tab
+ *          .tab-line          <- the 2px accent stripe along the top
+ *        .tab-content
+ *          .tab-icon-image
+ *          .tab-label-container > .tab-label
+ *
+ *    WHICH TAB. Thunderbird's own sheet identifies the permanent mail tab as
+ *    .tabmail-tab:first-child - that is the rule that hides its close button -
+ *    so the same handle is used here. It is the only tab that cannot be closed
+ *    or dragged out of first place, so it stays the Inbox tab.
+ *
+ *    WHY background-image IS CLEARED TOO. A lightweight theme was in use, and
+ *    for :root[lwtheme] Thunderbird paints the selected tab with a stack of
+ *    three background-images (the theme header art among them). A
+ *    background-COLOUR alone would sit behind all of that and never be seen,
+ *    so the images have to go for this one tab. */
+#tabmail-tabs .tabmail-tab:first-child .tab-background {
+  background-color: #1b6ef3 !important;
+  background-image: none !important;
+}
+
+#tabmail-tabs .tabmail-tab:first-child:hover .tab-background {
+  background-color: #2f82ff !important;
+}
+
+/* White lettering. The colour is set on the tab itself as well as the label:
+ * the tab's icon is drawn from currentColor, so this turns the icon white too
+ * rather than leaving it dark on the blue. */
+#tabmail-tabs .tabmail-tab:first-child {
+  color: #ffffff !important;
+}
+
+#tabmail-tabs .tabmail-tab:first-child .tab-label {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+/* The accent stripe is dropped - the whole tab carries the colour now, and a
+ * second line on top of it just reads as a smudge. */
+#tabmail-tabs .tabmail-tab:first-child .tab-line {
+  background-color: transparent !important;
+}
+
+/* TOP-RIGHT TOOLBAR BUTTONS - readable over the theme picture. 2026-12-25.
+ *
+ * A lightweight theme paints a picture across the top of the window, directly
+ * behind the buttons parked at the top right (Send Later, uBlock Origin, and
+ * anything else dropped there). Thunderbird still draws those buttons in its
+ * own near-black chrome colour, so on the dark half of the picture they are
+ * black on black and effectively invisible.
+ *
+ * The main window is dark, so the buttons are painted the opposite of it:
+ * white lettering, white icon, white drop-down arrow, on a soft dark plate so
+ * they stay readable where the picture turns bright. Switch Thunderbird to a
+ * light look and the rule flips itself - black on a pale plate. It only runs
+ * while a theme with a header picture is in use; the stock themes are left
+ * exactly as they were. */
+@media (prefers-color-scheme: dark) {
+  :root[lwtheme-image] #unifiedToolbarContent .unified-toolbar-button {
+    --jag-toolbar-ink: #ffffff;
+    --jag-toolbar-plate: rgba(0, 0, 0, 0.55);
+    --jag-toolbar-plate-hover: rgba(0, 0, 0, 0.78);
+    --jag-toolbar-halo: 0 1px 2px rgba(0, 0, 0, 0.95);
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  :root[lwtheme-image] #unifiedToolbarContent .unified-toolbar-button {
+    --jag-toolbar-ink: #000000;
+    --jag-toolbar-plate: rgba(255, 255, 255, 0.72);
+    --jag-toolbar-plate-hover: rgba(255, 255, 255, 0.92);
+    --jag-toolbar-halo: 0 1px 2px rgba(255, 255, 255, 0.95);
+  }
+}
+
+/* currentColor is what the built-in icons and the drop-down arrow are drawn
+ * from, so setting the colour here carries them along with the lettering.
+ * fill-opacity is forced back to 1 because the stock toolbar fades icons to
+ * about 80%, which is the last thing they need on top of a photograph. */
+:root[lwtheme-image] #unifiedToolbarContent .unified-toolbar-button {
+  color: var(--jag-toolbar-ink) !important;
+  fill: currentColor !important;
+  fill-opacity: 1 !important;
+  -moz-context-properties: fill, fill-opacity, stroke !important;
+  background-color: var(--jag-toolbar-plate) !important;
+  border-radius: 6px !important;
+  padding-inline: 7px !important;
+  text-shadow: var(--jag-toolbar-halo) !important;
+}
+
+/* The plate has to darken on hover, otherwise the button stops answering the
+ * mouse: the stock hover colour is overridden above. */
+:root[lwtheme-image] #unifiedToolbarContent .unified-toolbar-button:hover,
+:root[lwtheme-image] #unifiedToolbarContent .unified-toolbar-button[open],
+:root[lwtheme-image] #unifiedToolbarContent .unified-toolbar-button[aria-pressed="true"] {
+  background-color: var(--jag-toolbar-plate-hover) !important;
+}
+
+/* The drop-down arrow is a background image, not an icon element, so it needs
+ * the context-fill told to it directly. */
+:root[lwtheme-image] #unifiedToolbarContent .unified-toolbar-button[popup] {
+  background-position: calc(100% - 5px) center !important;
+  padding-inline-end: 22px !important;
+}
